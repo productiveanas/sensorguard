@@ -122,3 +122,90 @@ Or with Docker:
 docker build -t sensorguard:latest .
 docker run --rm -p 8000:8000 sensorguard:latest
 ```
+
+---
+
+## How to Use SensorGuard (By Role)
+
+### 1. Public-Health & IoT Operations Analysts
+Once SensorGuard is running (`http://127.0.0.1:8000`), open the interactive OpenAPI console at **`http://127.0.0.1:8000/docs`** or submit a batch to `POST /api/v1/pipeline/run`:
+1. **Check Quarantined Bad Readings First:** Look at `contract.quarantined_rows` and `contract.failure_summary` to see exact rule violations (impossible GPS, `-999°C` short circuits, out-of-range humidity, or `NaN` values) without silently dropping data.
+2. **Dispatch Field Maintenance:** Review `reliability.faulty_sensor_ids`, separated into `frozen_sensor_ids` (stuck on identical readings for `N ≥ 30` intervals) and `noisy_sensor_ids` (isolated spikes not corroborated by neighbors).
+3. **Investigate Only Corroborated Outbreaks:** Read `spatial.outbreak_clusters` — a Geohash-5 (~4.9 km) cell is flagged **only** when `≥ min_sensors_cluster` distinct healthy probes in the same cell agree, eliminating single-probe false alarms.
+
+### 2. Developers & Data Scientists
+
+**Validate a batch & quarantine bad rows (`POST /api/v1/ingest/validate`):**
+```bash
+curl -s -X POST http://127.0.0.1:8000/api/v1/ingest/validate \
+  -H "Content-Type: application/json" \
+  -d '{
+    "records": [
+      {
+        "sensor_id": "SG-001",
+        "recorded_at": "2026-11-15T12:00:00Z",
+        "lat": 6.5244,
+        "lon": 3.3958,
+        "temp_c": 28.4,
+        "humidity_pct": 64.0,
+        "pm25_ug_m3": 36.5,
+        "symptom_index": 21.0,
+        "region": "East-Valley"
+      },
+      {
+        "sensor_id": "SG-BAD",
+        "recorded_at": "2026-11-15T12:00:00Z",
+        "lat": 124.5,
+        "lon": 3.3958,
+        "temp_c": -999.0,
+        "humidity_pct": 64.0,
+        "pm25_ug_m3": 36.5,
+        "symptom_index": 21.0,
+        "region": "East-Valley"
+      }
+    ]
+  }'
+```
+Expected response: `{"total_rows": 2, "valid_rows": 1, "quarantined_rows": 1, "failure_summary": {...}}`.
+
+**Run Cochran (1954) adaptive contingency test & Two-Way ANOVA (`POST /api/v1/stats/infer`):**
+```bash
+curl -s -X POST http://127.0.0.1:8000/api/v1/stats/infer \
+  -H "Content-Type: application/json" \
+  -d '{"contingency_table": [[1, 9], [8, 2]]}'
+```
+Automatically triggers **`"test_used": "fishers_exact"`** because 50% of expected cells fall below 5 (exceeding Cochran's 20% rule). Pass `anova_records`, `value_col`, `factor_a`, and `factor_b` in the same request body to run Type-II Two-Way ANOVA.
+
+**Run the full pipeline in Python directly (no HTTP server required):**
+```python
+from sensorguard import (
+    analyze_sensor_reliability,
+    cluster_geohash5_duckdb,
+    cochran_contingency_test,
+    validate_and_quarantine,
+)
+from sensorguard.benchmark_data import generate_iot_dataset
+
+df, _ = generate_iot_dataset(n_sensors=60, readings_per_sensor=2880, corrupt_rows=50)
+contract = validate_and_quarantine(df)
+rel = analyze_sensor_reliability(contract.valid_df, freeze_threshold=30)
+spatial = cluster_geohash5_duckdb(rel.clean_df, min_sensors=3, symptom_threshold=55.0)
+stat = cochran_contingency_test([[1, 9], [8, 2]])
+print(contract.quarantined_rows, rel.faulty_sensor_ids, [c.geohash5 for c in spatial.outbreak_clusters], stat.test_used)
+```
+
+### 3. DevOps / Platform / Self-Hosters
+- **Container Startup:** `docker build -t sensorguard:latest . && docker run --rm -p 8000:8000 sensorguard:latest` (runs as non-root `sg` user on Python 3.13-slim).
+- **Local Server:** `uvicorn sensorguard.api:app --host 0.0.0.0 --port 8000`
+- **Health & Schema Discovery:**
+  - `GET /healthz` → `{"status": "ok", "service": "sensorguard", "version": "1.0.0"}`
+  - `GET /docs` — interactive Swagger / OpenAPI 3.1 UI
+  - `GET /openapi.json` — raw schema for client SDK generation
+- **Tunable Request Parameters:** `freeze_threshold` (default `30`), `min_sensors_cluster` (default `3`), `symptom_threshold` (default `55.0`).
+
+### 4. Reviewers / Hiring Managers (60-Second Check)
+```bash
+pytest -v tests/
+python benchmarks/run_benchmark.py
+```
+Expected result: `6 passed` and `SENSORGUARD_BENCHMARK rows=172800 quarantined=50 faulty=9/9 precision=1.00 recall=1.00 ... outbreak_detected=True`.
