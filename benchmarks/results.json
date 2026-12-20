@@ -1,0 +1,137 @@
+{
+  "dataset": {
+    "total_input_rows": 172850,
+    "valid_rows": 172800,
+    "quarantined_rows": 50,
+    "n_sensors": 60,
+    "readings_per_sensor": 2880,
+    "generation_ms": 648.0
+  },
+  "timings_ms": {
+    "pandera_validation_ms": 1405.45,
+    "reliability_analysis_ms": 1512.03,
+    "geohash_encode_ms": 0.01,
+    "duckdb_spatial_query_ms": 108.65,
+    "total_pipeline_ms": 3026.15
+  },
+  "reliability": {
+    "expected_faulty_sensors": 9,
+    "detected_faulty_sensors": 9,
+    "frozen_sensors": 5,
+    "noisy_sensors": 9,
+    "precision": 1.0,
+    "recall": 1.0,
+    "naive_alarms": 4348,
+    "faulty_sensor_alarms": 2812,
+    "faulty_sensor_alarm_share_pct": 64.67,
+    "verified_alarms": 1536,
+    "false_alarm_reduction_pct": 64.67
+  },
+  "spatial": {
+    "geohash_cells": 48,
+    "outbreak_geohash5": "s14mj",
+    "outbreak_detected": true,
+    "outbreak_clusters": [
+      {
+        "geohash5": "s14mj",
+        "region": "East-Valley",
+        "reading_count": 11520,
+        "distinct_sensors": 4,
+        "center_lat": 6.5237,
+        "center_lon": 3.39524,
+        "median_temp_c": 27.52,
+        "median_pm25": 35.53,
+        "median_symptom_index": 22.87,
+        "p95_symptom_index": 78.32,
+        "robust_z_score": 49.34,
+        "is_outbreak_hotspot": true
+      }
+    ]
+  },
+  "statistics": {
+    "faulty_vs_alarm_table": [
+      [
+        2812,
+        23108
+      ],
+      [
+        1536,
+        145344
+      ]
+    ],
+    "faulty_vs_alarm_test": {
+      "test_used": "pearson_chi2",
+      "cochran_rule_triggered": false,
+      "cochran_reason": "all_expected_counts_sufficient",
+      "statistic": 8631.671821,
+      "p_value": 0.0,
+      "min_expected": 652.2,
+      "pct_cells_below_5": 0.0,
+      "expected_frequencies": [
+        [
+          652.2,
+          25267.8
+        ],
+        [
+          3695.8,
+          143184.2
+        ]
+      ]
+    },
+    "small_sample_cochran_check": {
+      "test_used": "fishers_exact",
+      "cochran_rule_triggered": true,
+      "cochran_reason": "pct_below_5=50.0%>20%",
+      "statistic": 0.027778,
+      "p_value": 0.005477494641581329,
+      "min_expected": 4.5,
+      "pct_cells_below_5": 50.0,
+      "expected_frequencies": [
+        [
+          4.5,
+          5.5
+        ],
+        [
+          4.5,
+          5.5
+        ]
+      ]
+    },
+    "two_way_anova": {
+      "value_col": "symptom_index",
+      "factor_a": "region",
+      "factor_b": "time_band",
+      "n_observations": 146880,
+      "terms": [
+        {
+          "term": "C(Q('region'))",
+          "sum_sq": 104600.4148,
+          "df": 3.0,
+          "f_stat": 714.0633,
+          "p_value": 0.0
+        },
+        {
+          "term": "C(Q('time_band'))",
+          "sum_sq": 946.8298,
+          "df": 1.0,
+          "f_stat": 19.3908,
+          "p_value": 1.0659210977474066e-05
+        },
+        {
+          "term": "C(Q('region')):C(Q('time_band'))",
+          "sum_sq": 18.9065,
+          "df": 3.0,
+          "f_stat": 0.1291,
+          "p_value": 0.9428737487098442
+        },
+        {
+          "term": "Residual",
+          "sum_sq": 7171573.2067,
+          "df": 146872.0,
+          "f_stat": null,
+          "p_value": null
+        }
+      ]
+    }
+  }
+}
