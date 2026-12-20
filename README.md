@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/cover.png" alt="SensorGuard — Catching faulty sensors and real outbreaks early" width="100%" />
+</p>
+
 # SensorGuard
 
 **A streaming IoT sensor reliability and biosurveillance analytics engine that catches broken hardware before it floods dashboards with fake alarms—while isolating real, multi-sensor health outbreaks in milliseconds.**
