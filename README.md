@@ -4,7 +4,7 @@
 
 # SensorGuard
 
-**A streaming IoT sensor reliability and biosurveillance analytics engine that catches broken hardware before it floods dashboards with fake alarms—while isolating real, multi-sensor health outbreaks in milliseconds.**
+**Spot broken environmental sensors before they trigger false alarms — and alert teams fast when a real outbreak happens.**
 
 ---
 
