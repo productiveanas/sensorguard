@@ -4,6 +4,9 @@
 
 # SensorGuard
 
+[![CI](https://github.com/productiveanas/sensorguard/actions/workflows/ci.yml/badge.svg)](https://github.com/productiveanas/sensorguard/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-2563EB.svg)](LICENSE)
+
 **Spot broken environmental sensors before they trigger false alarms — and alert teams fast when a real outbreak happens.**
 
 ---
